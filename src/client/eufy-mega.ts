@@ -1484,6 +1484,25 @@ export class EufyMega extends EventEmitter {
   }
 
   /**
+   * The unmodified cloud record for a device — every field Eufy's device-list API returned for it,
+   * not just the ones a capability member has promoted to a named, typed property (see
+   * `CloudRecord`'s own doc comment: "the real record has far more; we read only these").
+   *
+   * An escape hatch for fields no `CapabilityModule` reads yet — e.g. `last_charging_days` /
+   * `charging_status`, which the cloud already reports for battery cameras but which have no
+   * `BATTERY_MEMBERS` entry (they are cloud-only fields, not a `param_type` the P2P/MQTT model is
+   * built around). Loads the device list if needed, same as `getDevice`.
+   *
+   * Consumers should treat the result as unstable/untyped: a field here may be promoted to a real
+   * capability member later (at which point prefer that — it gets the proper schema, coercion and
+   * docs this bypasses), and Eufy can rename or drop fields without notice.
+   */
+  async getDeviceRaw(sn: string): Promise<Record<string, unknown>> {
+    await this.registry.record(sn); // ensures the device list (and this.raw) is loaded
+    return (this.registry.require(sn).raw ?? {}) as Record<string, unknown>;
+  }
+
+  /**
    * The device's LIVE, authoritative `rtsp://` URL — host, path, and the credentials it is
    * enforcing right now — or `undefined` when none is pushed within the read window.
    *
