@@ -1503,6 +1503,25 @@ export class EufyMega extends EventEmitter {
   }
 
   /**
+   * The raw `{param_type, param_value, update_time}` list from the cloud's `devicemanage` service for
+   * one device (the `mega devicemanage get_device_param_list` HTTP call `DeviceRegistry.record()` already
+   * uses internally to refresh `param_type`-backed properties) — exposed directly, unmerged, for
+   * inspecting a `param_type` this build's `param-dictionary.ts` doesn't decode yet.
+   *
+   * This is a DIFFERENT cloud endpoint from `getDeviceRaw()` (which reads the device-list record, the
+   * source of e.g. `charging_days`): same device, two separate cloud services, and nothing guarantees
+   * they agree — that disagreement is exactly what this method exists to let a caller check.
+   *
+   * Values are strings or opaque wire-encoded data, not decoded; `update_time` is unix-seconds and
+   * optional per entry. Consumers should treat this as unstable: it does no interpretation at all.
+   */
+  async getDeviceParamList(
+    sn: string,
+  ): Promise<{ params?: Array<{ param_type?: number; param_value?: unknown; update_time?: unknown }> }> {
+    return this.mega.getDeviceParamList(sn);
+  }
+
+  /**
    * The device's LIVE, authoritative `rtsp://` URL — host, path, and the credentials it is
    * enforcing right now — or `undefined` when none is pushed within the read window.
    *
